@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"slices"
 	"syscall"
 	"testing"
 
@@ -47,6 +48,34 @@ func TestConnectedPairsWiredAndWireless(t *testing.T) {
 	}
 	if got := ids(connected([]*razer.Device{dev("BF", "Razer DeathAdder V4 Pro (Wireless)", false)})); len(got) != 1 {
 		t.Errorf("a lone silent device must stay listed: %v", got)
+	}
+}
+
+func TestStateOffersLightingWithoutBrightnessRead(t *testing.T) {
+	padIndex := slices.IndexFunc(razer.Models, func(m razer.Model) bool { return m.PID == 0x0C02 })
+	mouseIndex := slices.IndexFunc(razer.Models, func(m razer.Model) bool { return m.PID == 0x00CB })
+	if padIndex < 0 || mouseIndex < 0 {
+		t.Fatal("Goliathus Extended or Basilisk V3 35K missing from catalog")
+	}
+	pad := &razer.Device{Model: &razer.Models[padIndex], ID: "1532:0C02"}
+	mouse := &razer.Device{Model: &razer.Models[mouseIndex], ID: "1532:00CB"}
+	devices.mu.Lock()
+	saved := devices.devs
+	devices.devs = []*razer.Device{pad, mouse}
+	devices.mu.Unlock()
+	t.Cleanup(func() {
+		devices.mu.Lock()
+		devices.devs = saved
+		devices.mu.Unlock()
+	})
+
+	// No test device has a HID collection. The pad has no readable settings,
+	// but the page still needs its state to render the lighting controls.
+	if st, err := (Devices{}).State(pad.ID); err != nil || st.Brightness != -1 {
+		t.Errorf("pad state: brightness %d, error %v; want unknown brightness and no error", st.Brightness, err)
+	}
+	if _, err := (Devices{}).State(mouse.ID); err == nil {
+		t.Error("mouse state must report a failure when none of its reads answer")
 	}
 }
 

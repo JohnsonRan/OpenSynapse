@@ -57,6 +57,18 @@ func (m *Model) brightnessCmd() string {
 	return ""
 }
 
+// CanReadBrightness reports whether the device can return its current brightness.
+func (m *Model) CanReadBrightness() bool {
+	switch m.brightnessCmd() {
+	case "extended_matrix_brightness":
+		return m.has("extended_matrix_get_brightness")
+	case "standard_set_led_brightness":
+		return m.has("standard_get_led_brightness")
+	default:
+		return false
+	}
+}
+
 func (m *Model) lightingCaps() *LightingCaps {
 	f := m.lightingFamily()
 	if f == "" {
@@ -99,10 +111,16 @@ func (m *Model) fillLightingGaps() {
 			}
 		}
 	}
-	for get, set := range map[string]string{"extended_matrix_get_brightness": "extended_matrix_brightness", "standard_get_led_brightness": "standard_set_led_brightness"} {
-		if v, ok := m.tx[set]; ok && !m.has(get) {
-			m.tx[get] = v
-		}
+	if v, ok := m.tx["standard_set_led_brightness"]; ok && !m.has("standard_get_led_brightness") {
+		m.tx["standard_get_led_brightness"] = v
+	}
+	switch m.PID {
+	case 0x0C01, 0x0C02, 0x0C06:
+		// openrazer's razeraccessory_driver.c returns cached brightness on Goliathus mats.
+		return
+	}
+	if v, ok := m.tx["extended_matrix_brightness"]; ok && !m.has("extended_matrix_get_brightness") {
+		m.tx["extended_matrix_get_brightness"] = v
 	}
 }
 

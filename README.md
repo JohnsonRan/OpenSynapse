@@ -143,7 +143,7 @@ So far, only the **DeathAdder V4 Pro**, the **EPZ TP35 Pro** and the **LEOBOG Hi
 ## FAQ
 
 **Why doesn't the app show the lighting effect my device is using?**
-Razer devices can't report their current effect, so OpenSynapse shows the last effect you set in OpenSynapse.
+Razer devices can't report their current effect, so OpenSynapse shows the last effect you set in OpenSynapse. Goliathus Chroma mouse mats let you change the brightness but don't report the current value, so the brightness readout is blank.
 
 **Can I change the color of the receiver indicators?**
 No. The color is set by the firmware and the public protocol can't change it.

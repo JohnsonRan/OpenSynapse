@@ -2,6 +2,7 @@ package razer
 
 import (
 	"bytes"
+	"errors"
 	"slices"
 	"testing"
 )
@@ -48,6 +49,45 @@ func TestLightingZones(t *testing.T) {
 	}
 	if !slices.Contains(model(t, 0x024E).lightingCaps().Effects, EffectStatic) {
 		t.Error("static must be offered on matrix keyboards")
+	}
+}
+
+func TestGoliathusBrightnessIsWriteOnly(t *testing.T) {
+	for _, pid := range []uint16{0x0C01, 0x0C02, 0x0C06} {
+		m := model(t, pid)
+		if caps := m.lightingCaps(); caps == nil || !caps.Brightness {
+			t.Errorf("%04X: brightness control must remain available", pid)
+		}
+		var sent []Report
+		d := &Device{Model: m, txOK: map[string]byte{}, sendFn: func(r Report) (Report, error) {
+			sent = append(sent, r)
+			return r, nil
+		}}
+		if _, err := d.Brightness(); !errors.Is(err, ErrUnsupported) || len(sent) != 0 {
+			t.Errorf("%04X: brightness read sent %d reports and returned %v, want unsupported and no report", pid, len(sent), err)
+		}
+		sent = nil
+		want := NewReport(0x3F, 0x0F, 0x04, 0x03, 0x01, 0x00, 128)
+		if err := d.SetBrightness(50); err != nil || !slices.Equal(sent, []Report{want}) {
+			t.Errorf("%04X: brightness write sent %x and returned %v, want %x", pid, sent, err, want)
+		}
+	}
+}
+
+func TestBasiliskV335KBrightnessRead(t *testing.T) {
+	m := model(t, 0x00CB)
+	if !m.CanReadBrightness() {
+		t.Fatal("Basilisk V3 35K must still offer brightness reads")
+	}
+	d := &Device{Model: m, txOK: map[string]byte{}, sendFn: func(r Report) (Report, error) {
+		if want := NewReport(0x1F, 0x0F, 0x84, 0x03, 0x01, 0x00); r != want {
+			t.Errorf("brightness read sent %x, want %x", r, want)
+		}
+		r.Args()[2] = 128
+		return r, nil
+	}}
+	if got, err := d.Brightness(); got != 50 || err != nil {
+		t.Errorf("brightness read returned %d and %v, want 50 and no error", got, err)
 	}
 }
 

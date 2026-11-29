@@ -4,6 +4,20 @@ Each release has a section here; the app shows it when it offers the update.
 MyGo's update window shows a section as it is, in one language for everyone,
 so from 0.3.1 each section is written in Simplified Chinese, English and Japanese.
 
+## Unreleased
+
+### 简体中文
+
+- Goliathus Chroma 鼠标垫: 不再因无法读取当前亮度而显示为可能已休眠
+
+### English
+
+- Goliathus Chroma mouse mats: the app no longer reports that a mat may be asleep just because its brightness can't be read
+
+### 日本語
+
+- Goliathus Chroma マウス パッド: 明るさを読み取れないだけで、スリープ中の可能性があるとは表示されなくなりました
+
 ## 0.10.0
 
 ### 简体中文

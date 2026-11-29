@@ -271,7 +271,7 @@ func (Devices) State(id string) (DeviceState, error) {
 		}
 		return err
 	})
-	read(f.Lighting != nil && f.Lighting.Brightness, func() (err error) {
+	read(f.Lighting != nil && d.CanReadBrightness(), func() (err error) {
 		if st.Brightness, err = d.Brightness(); err != nil {
 			st.Brightness = -1
 		}
